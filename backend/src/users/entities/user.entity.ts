@@ -47,7 +47,7 @@ export class User {
   @Column({ type: 'varchar', length: 10, nullable: true })
   codigoRecuperacion: string | null;
 
-  @Column({ type: 'datetime', nullable: true })
+  @Column({ type: 'timestamp', nullable: true })
   expiracionCodigo: Date | null;
 
   @Column({ default: true })
