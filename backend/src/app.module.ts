@@ -16,7 +16,7 @@ import { AsistenteModule } from './asistente/asistente.module';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        type: 'mysql',
+        type: 'postgres',
         host: config.get<string>('DB_HOST', 'localhost'),
         port: config.get<number>('DB_PORT', 3306),
         username: config.get<string>('DB_USER', 'root'),
