@@ -66,13 +66,13 @@ export default function Navbar() {
           {logueado && (
             <div className="hidden lg:flex items-center gap-1.5">
               <Link to="/feed" className={linkClass(location.pathname === '/feed')}>
-  Comunidad
+  MIEMBROS
 </Link>
 
 {(usuario?.rol === 'ADMIN' || usuario?.rol === 'LIDER') && (
   <>
     <Link to="/miembros" className={linkClass(location.pathname === '/miembros')}>
-      Miembros (CRUD)
+      COMUNIDAD (CRUD)
     </Link>
     <Link to="/estadisticas" className={linkClass(location.pathname === '/estadisticas')}>
       Estadísticas & PDF
