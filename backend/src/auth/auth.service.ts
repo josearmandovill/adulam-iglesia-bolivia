@@ -13,7 +13,6 @@ import * as bcrypt from 'bcrypt';
 import { User, RolUsuario } from '../users/entities/user.entity';
 import {
   RegisterDto,
-  LoginDto,
   ForgotPasswordDto,
   ResetPasswordDto,
 } from './dto/auth.dto';
@@ -78,20 +77,15 @@ export class AuthService {
   }
 
   async login(
-    dto: LoginDto,
-    sessionCaptcha: string | undefined,
+    email: string,
+    password: string,
     ip: string,
     userAgent: string,
   ) {
-    // Validar CAPTCHA (Punto 10)
-    if (!sessionCaptcha || dto.captcha.toLowerCase() !== sessionCaptcha.toLowerCase()) {
-      throw new UnauthorizedException('El código CAPTCHA es incorrecto o ha expirado');
-    }
-
-    const usuario = await this.usersRepo.findOne({ where: { email: dto.email } });
+    const usuario = await this.usersRepo.findOne({ where: { email } });
     if (!usuario) {
       await this.logsService.registrarEvento({
-        usuarioNombre: dto.email,
+        usuarioNombre: email,
         ip,
         evento: EventoAcceso.INTENTO_FALLIDO,
         userAgent,
@@ -121,7 +115,7 @@ export class AuthService {
       usuario.bloqueadoHasta = null;
     }
 
-    const passwordValido = await bcrypt.compare(dto.password, usuario.password);
+    const passwordValido = await bcrypt.compare(password, usuario.password);
     if (!passwordValido) {
       usuario.intentosFallidos += 1;
 
@@ -218,7 +212,6 @@ export class AuthService {
     return {
       mensaje:
         'Código de recuperación generado correctamente. Revisa tu bandeja o usa el código de verificación.',
-      // Se devuelve codigoDemo para facilitar pruebas locales sin servidor SMTP
       codigoDemo: codigo,
     };
   }

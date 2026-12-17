@@ -1,38 +1,32 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api, API_URL } from '../services/api';
+import { api } from '../services/api';
 
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [captcha, setCaptcha] = useState('');
-  const [reloadCaptcha, setReloadCaptcha] = useState(Date.now());
+  const [captchaSvg, setCaptchaSvg] = useState('');
+  const [captchaToken, setCaptchaToken] = useState('');
   const [mensaje, setMensaje] = useState('');
   const [bloqueoSegundos, setBloqueoSegundos] = useState(0);
   const [cargando, setCargando] = useState(false);
-  const [captchaSvg, setCaptchaSvg] = useState('');
-  const [captchaToken, setCaptchaToken] = useState('');
-
-
-
-
-  const cargarCaptcha = async () => {
-  try {
-    const res = await api.get('/auth/captcha');
-    setCaptchaSvg(res.data.svg);
-    setCaptchaToken(res.data.captchaToken);
-  } catch (err) {
-    console.error('Error cargando CAPTCHA', err);
-  }
-};
-
-useEffect(() => {
-  cargarCaptcha();
-}, []);
-
-
 
   const navigate = useNavigate();
+
+  const cargarCaptcha = async () => {
+    try {
+      const res = await api.get('/auth/captcha');
+      setCaptchaSvg(res.data.svg);
+      setCaptchaToken(res.data.captchaToken);
+    } catch (err) {
+      console.error('Error cargando CAPTCHA', err);
+    }
+  };
+
+  useEffect(() => {
+    cargarCaptcha();
+  }, []);
 
   useEffect(() => {
     if (bloqueoSegundos <= 0) return;
@@ -48,7 +42,12 @@ useEffect(() => {
     setCargando(true);
 
     try {
-      const res = await api.post('/auth/login', { email, password, captcha , captchaToken});
+      const res = await api.post('/auth/login', {
+        email,
+        password,
+        captcha,
+        captchaToken,
+      });
       localStorage.setItem('token', res.data.token.trim());
       localStorage.setItem('usuario', JSON.stringify(res.data.usuario));
       navigate('/feed');
@@ -62,8 +61,8 @@ useEffect(() => {
       if (data?.bloqueado && data?.segundosRestantes) {
         setBloqueoSegundos(data.segundosRestantes);
       }
-      setReloadCaptcha(Date.now());
       setCaptcha('');
+      cargarCaptcha();
     } finally {
       setCargando(false);
     }
@@ -74,13 +73,13 @@ useEffect(() => {
       <div className="bg-white border border-slate-200/90 w-full max-w-md shadow-xl shadow-slate-200/50 rounded-3xl p-6 sm:p-8">
         <div className="text-center mb-6">
           <img
-  src="/logo-adulam.jpeg"
-  alt="Logo Adulam Bolivia"
-  className="w-16 h-16 rounded-full object-cover mx-auto mb-3 shadow-md border-2 border-indigo-600/20"
-/>
+            src="/logo-adulam.jpeg"
+            alt="Logo Adulam Bolivia"
+            className="w-16 h-16 rounded-full object-cover mx-auto mb-3 shadow-md border-2 border-indigo-600/20"
+          />
           <h2 className="text-2xl font-extrabold text-slate-800">Adulam Bolivia</h2>
           <p className="text-sm text-slate-500 mt-1">
-            Inicia Sesion en Adulam 
+            Inicia Sesión en Adulam
           </p>
         </div>
 
@@ -139,15 +138,15 @@ useEffect(() => {
           {/* CAPTCHA SVG (Punto 10) */}
           <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200">
             <div className="flex items-center justify-between gap-2 mb-2">
-               <div
-    className="rounded-lg border border-slate-300 bg-white h-12 flex items-center overflow-hidden"
-    dangerouslySetInnerHTML={{ __html: captchaSvg }}
-  />
-  <button
-    type="button"
-    onClick={cargarCaptcha}
-    className="btn btn-sm btn-ghost text-indigo-600 font-semibold"
-  >
+              <div
+                className="rounded-lg border border-slate-300 bg-white h-12 flex items-center overflow-hidden"
+                dangerouslySetInnerHTML={{ __html: captchaSvg }}
+              />
+              <button
+                type="button"
+                onClick={cargarCaptcha}
+                className="btn btn-sm btn-ghost text-indigo-600 font-semibold"
+              >
                 ↻ Cambiar
               </button>
             </div>
