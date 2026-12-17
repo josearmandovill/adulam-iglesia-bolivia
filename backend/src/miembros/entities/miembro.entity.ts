@@ -39,7 +39,7 @@ export class Miembro {
   @Column({ default: true })
   activo: boolean;
 
-  @Column({ type: 'datetime', nullable: true })
+  @Column({ type: 'timestamp', nullable: true })
   fechaEliminacionLogica: Date | null;
 
   @CreateDateColumn()
