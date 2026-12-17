@@ -121,6 +121,7 @@ export default function Login() {
               <img
                 src={`${API_URL}/auth/captcha?t=${reloadCaptcha}`}
                 alt="Código CAPTCHA"
+                crossOrigin="use-credentials"
                 className="rounded-lg border border-slate-300 bg-white h-12"
               />
               <button
