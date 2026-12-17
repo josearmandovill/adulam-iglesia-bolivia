@@ -10,6 +10,27 @@ export default function Login() {
   const [mensaje, setMensaje] = useState('');
   const [bloqueoSegundos, setBloqueoSegundos] = useState(0);
   const [cargando, setCargando] = useState(false);
+  const [captchaSvg, setCaptchaSvg] = useState('');
+  const [captchaToken, setCaptchaToken] = useState('');
+
+
+
+
+  const cargarCaptcha = async () => {
+  try {
+    const res = await api.get('/auth/captcha');
+    setCaptchaSvg(res.data.svg);
+    setCaptchaToken(res.data.captchaToken);
+  } catch (err) {
+    console.error('Error cargando CAPTCHA', err);
+  }
+};
+
+useEffect(() => {
+  cargarCaptcha();
+}, []);
+
+
 
   const navigate = useNavigate();
 
@@ -27,7 +48,7 @@ export default function Login() {
     setCargando(true);
 
     try {
-      const res = await api.post('/auth/login', { email, password, captcha });
+      const res = await api.post('/auth/login', { email, password, captcha , captchaToken});
       localStorage.setItem('token', res.data.token.trim());
       localStorage.setItem('usuario', JSON.stringify(res.data.usuario));
       navigate('/feed');
@@ -118,17 +139,15 @@ export default function Login() {
           {/* CAPTCHA SVG (Punto 10) */}
           <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200">
             <div className="flex items-center justify-between gap-2 mb-2">
-              <img
-                src={`${API_URL}/auth/captcha?t=${reloadCaptcha}`}
-                alt="Código CAPTCHA"
-                crossOrigin="use-credentials"
-                className="rounded-lg border border-slate-300 bg-white h-12"
-              />
-              <button
-                type="button"
-                onClick={() => setReloadCaptcha(Date.now())}
-                className="btn btn-sm btn-ghost text-indigo-600 font-semibold"
-              >
+               <div
+    className="rounded-lg border border-slate-300 bg-white h-12 flex items-center overflow-hidden"
+    dangerouslySetInnerHTML={{ __html: captchaSvg }}
+  />
+  <button
+    type="button"
+    onClick={cargarCaptcha}
+    className="btn btn-sm btn-ghost text-indigo-600 font-semibold"
+  >
                 ↻ Cambiar
               </button>
             </div>

@@ -19,24 +19,34 @@ import {
 } from './dto/auth.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 
+import * as svgCaptcha from 'svg-captcha';
+import { JwtService } from '@nestjs/jwt';
+
 @ApiTags('Autenticación y Seguridad')
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Get('captcha')
-  @ApiOperation({ summary: 'Generar imagen SVG CAPTCHA para el login (Punto 10)' })
-  getCaptcha(@Req() req: any, @Res() res: Response) {
-    const captcha = svgCaptcha.create({
-      size: 5,
-      noise: 2,
-      color: true,
-      background: '#f1f5f9',
-    });
-    req.session.captcha = captcha.text;
-    res.type('svg');
-    res.send(captcha.data);
-  }
+@ApiOperation({ summary: 'Generar CAPTCHA SVG con token firmado (sin cookies)' })
+getCaptcha() {
+  const captcha = svgCaptcha.create({
+    size: 5,
+    noise: 2,
+    color: true,
+    background: '#f8fafc',
+  });
+
+  const captchaToken = this.jwtService.sign(
+    { captcha: captcha.text.toLowerCase() },
+    { expiresIn: '10m' },
+  );
+
+  return {
+    svg: captcha.data,
+    captchaToken,
+  };
+}
 
   @Post('register')
   @ApiOperation({ summary: 'Registrar nuevo usuario con validación de fortaleza de contraseña (Punto 9)' })
@@ -45,20 +55,27 @@ export class AuthController {
   }
 
   @Post('login')
-  @ApiOperation({ summary: 'Iniciar sesión con CAPTCHA, bloqueo tras 3 intentos y log de acceso (Puntos 10, 11, 13)' })
-  async login(@Body() dto: LoginDto, @Req() req: any) {
-    const sessionCaptcha = req.session?.captcha;
-    if (req.session) {
-      req.session.captcha = null; // Invalidar captcha usado
-    }
-    const ip =
-      (req.headers['x-forwarded-for'] as string)?.split(',')[0] ||
-      req.socket?.remoteAddress ||
-      '127.0.0.1';
-    const userAgent = req.headers['user-agent'] || '';
+async login(@Body() body: any, @Req() req: any) {
+  const { email, password, captcha, captchaToken } = body;
 
-    return this.authService.login(dto, sessionCaptcha, ip, userAgent);
+  if (!captchaToken || !captcha) {
+    throw new UnauthorizedException('El código CAPTCHA es incorrecto o ha expirado');
   }
+
+  let payload: any;
+  try {
+    payload = this.jwtService.verify(captchaToken);
+  } catch {
+    throw new UnauthorizedException('El código CAPTCHA ha expirado, recárgalo');
+  }
+
+  if (payload.captcha !== String(captcha).trim().toLowerCase()) {
+    throw new UnauthorizedException('El código CAPTCHA es incorrecto o ha expirado');
+  }
+
+  // Aquí llamas a tu lógica normal de login (sin validar session):
+  return this.authService.login(email, password, req);
+}
 
   @Post('logout')
   @UseGuards(JwtAuthGuard)
